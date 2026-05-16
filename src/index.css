@@ -1,0 +1,14 @@
+/* Base resets — Lumina Books uses Bootstrap utilities + `styles/bookstore.css` for theming. */
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+}
+
+#root {
+  min-height: 100svh;
+}
