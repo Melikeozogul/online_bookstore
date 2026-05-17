@@ -1,9 +1,41 @@
+import { useCallback, useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useCart } from '../context/useCart.js'
 import { formatMoney } from '../utils/format.js'
 
 export default function CartPage() {
   const { enriched, setQuantity, removeFromCart, cartTotal, clearCart } = useCart()
+  const [showSuccessModal, setShowSuccessModal] = useState(false)
+  const [paymentRecorded, setPaymentRecorded] = useState(false)
+
+  const checkoutComplete = paymentRecorded && enriched.length === 0
+
+  const handleCheckout = useCallback(() => {
+    setShowSuccessModal(true)
+    setPaymentRecorded(true)
+    clearCart()
+  }, [clearCart])
+
+  const closeSuccessModal = useCallback(() => {
+    setShowSuccessModal(false)
+  }, [])
+
+  useEffect(() => {
+    if (!showSuccessModal) return undefined
+
+    const onKeyDown = (e) => {
+      if (e.key === 'Escape') closeSuccessModal()
+    }
+    document.body.classList.add('lb-modal-open')
+    window.addEventListener('keydown', onKeyDown)
+
+    return () => {
+      document.body.classList.remove('lb-modal-open')
+      window.removeEventListener('keydown', onKeyDown)
+    }
+  }, [showSuccessModal, closeSuccessModal])
+
+  const canCheckout = enriched.length > 0 && !checkoutComplete
 
   return (
     <div className="container py-4 py-lg-5">
@@ -119,15 +151,59 @@ export default function CartPage() {
               <span className="h5 mb-0">Total</span>
               <span className="display-6 fw-semibold">{formatMoney(cartTotal)}</span>
             </div>
-            <button type="button" className="btn btn-warning text-dark w-100 btn-lg rounded-pill mt-3 fw-semibold" disabled>
-              Checkout (frontend-only)
+            <button
+              type="button"
+              className="btn btn-warning text-dark w-100 btn-lg rounded-pill mt-3 fw-semibold"
+              disabled={!canCheckout}
+              onClick={handleCheckout}
+            >
+              {checkoutComplete ? (
+                <>
+                  <i className="bi bi-check2-circle me-2" aria-hidden />
+                  Payment complete
+                </>
+              ) : (
+                'Complete Payment'
+              )}
             </button>
             <div className="text-secondary small mt-3 mb-0">
-              This prototype stops at the cart — no payment processing is implemented.
+              {checkoutComplete
+                ? 'Thank you — this was a simulated checkout with no real payment.'
+                : 'This prototype stops at the cart — no payment processing is implemented.'}
             </div>
           </div>
         </div>
       </div>
+
+      {showSuccessModal ? (
+        <div className="lb-checkout-backdrop" role="presentation" onClick={closeSuccessModal}>
+          <div
+            className="lb-checkout-modal"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="checkout-success-title"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="lb-checkout-success-icon" aria-hidden>
+              <i className="bi bi-check-lg" />
+            </div>
+            <h2 id="checkout-success-title" className="h4 mb-2">
+              Payment received successfully.
+            </h2>
+            <p className="text-secondary mb-4">
+              Your order has been recorded in this demo. No payment was charged.
+            </p>
+            <div className="d-flex flex-column flex-sm-row gap-2 justify-content-center">
+              <Link className="btn btn-primary rounded-pill px-4" to="/books" onClick={closeSuccessModal}>
+                Continue shopping
+              </Link>
+              <button type="button" className="btn btn-outline-secondary rounded-pill px-4" onClick={closeSuccessModal}>
+                Close
+              </button>
+            </div>
+          </div>
+        </div>
+      ) : null}
     </div>
   )
 }
